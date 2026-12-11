@@ -1,39 +1,16 @@
-# Voice Agent Documentation
+# Real-Time Voice Assistant (`W3C Web Speech API`)
 
-## 🎙️ Real-Time Voice Agent Overview
+The ShopSathi Voice Assistant (`#ai-voice-panel` in `AiLauncher.js`) provides hands-free spoken interaction using browser-native speech APIs with zero paid telephony dependencies.
 
-The ShopSathi Voice Agent is powered by **Google Gemini 2.5 Flash Native Audio Preview**, providing natural real-time speech conversations for hands-free shopping and customer support.
-
-![Voice Agent Screenshot](../assets/screenshots/14-voice-agent.png)
+![Voice Assistant](https://github.com/Mahendra7073/shopsathi-ai/blob/main/docs/screenshots/latest/14-voice-assistant.png)
 
 ---
 
-## ⚙️ Voice Configuration & Telephony
-
-* **Model**: `gemini-2.5-flash-native-audio-preview`
-* **Voice Profile**: **Puck** (`en-US`)
-* **PSTN Telephony Line**: `+91 8031339824`
-* **Average Tool Execution Latency**: `< 7ms`
-
----
-
-## 🔄 7-Stage Audio State Machine
-
-```
-[Connecting] ──► [Connected] ──► [Listening] ──► [Processing] ──► [Speaking] ──► [Ended]
-```
-
-1. **Connecting**: Negotiates WebRTC/telephony audio channels and requests microphone permissions.
-2. **Connected**: Channel ready; prompts user with initial welcome greeting.
-3. **Listening**: Captures user speech with visual listening wave animation and live speech-to-text transcript.
-4. **Processing**: Evaluates intent and executes backend tool (e.g. `check_order_status`).
-5. **Speaking**: Plays native speech audio with pulsing waveform animations.
-6. **Ended**: Closes connection cleanly upon user completion.
-
----
-
-## 🎛️ Interactive Controls
-* **Mute Toggle**: Disables local microphone input.
-* **Speaker Toggle**: Mutes audio playback.
-* **Live Transcript**: Displays real-time bidirectional conversation text.
-* **End Call**: Terminates audio session and returns to main view.
+## Key Engineering Details
+- **Speech Input**: Uses `SpeechRecognition` / `webkitSpeechRecognition` (`en-IN` with multilingual Hindi/Hinglish tolerance) displaying live transcripts inside the modal HUD.
+- **Speech Synthesis (`window.speechSynthesis`)**: Streams spoken answers formatted via `formatTextForSpeech()`:
+  - `ORD1001` ➔ `O R D 1 0 0 1`
+  - `TKT9001` ➔ `T K T 9 0 0 1`
+  - `₹2499` ➔ `2499 rupees`
+- **Acoustic Mutex Lock**: Automatically pauses `SpeechRecognition` while audio output is speaking so microphone input never hears its own TTS playback.
+- **Automated Verification**: Tested by `TC49`–`TC55` in `frontend/tests/test_ai_agent.js` (`55 / 55 PASSED`). *(Physical microphone hardware requires manual testing in Chromium desktop browsers.)*

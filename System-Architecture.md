@@ -1,58 +1,61 @@
 # System Architecture
 
-## 🏗️ Architecture Overview
+**ShopSathi AI** follows a decoupled 3-tier web architecture separating browser presentation, FastAPI REST business logic + Gemini AI orchestration, and dual SQLite / Neon PostgreSQL persistence.
 
-ShopSathi AI is built on a modular 4-tier decoupled architecture:
+```mermaid
+flowchart TB
+    subgraph Presentation ["Frontend Tier (Vite + Vanilla ES6 SPA — 15 Routes)"]
+        UI["Storefront, Cart, Checkout & 17-Module Admin Views"]
+        AIUI["Floating AI Chat Drawer & W3C Voice Panel"]
+        Store["Reactive Store + Cross-Tab Sync + utils/html.js"]
+    end
 
-```
-                            CUSTOMER INTERACTION LAYER
-                   ┌────────────────────────────────────────┐
-                   │  Web Browser SPA  │  PSTN Voice Call   │
-                   │    (11 Pages)     │  (+91 8031339824)  │
-                   └─────────┬──────────────────┬───────────┘
-                             │                  │
-                             ▼                  ▼
-                         KIPPS.AI AGENTIC ORCHESTRATION LAYER
-                   ┌────────────────────────────────────────┐
-                   │  Chat Agent (Gemini 3.1 Flash Lite)    │
-                   │  Voice Agent (Gemini 2.5 Native Audio) │
-                   │  9 Core Autonomous Function Bindings   │
-                   └──────────────────┬─────────────────────┘
-                                      │ REST API Tool Calls
-                                      ▼
-                        SHOPSATHI FASTAPI BACKEND LAYER
-                   ┌────────────────────────────────────────┐
-                   │  Routers: Products, Orders, Returns,   │
-                   │           Refunds, Support, Analytics  │
-                   │  Deterministic Policy Rules Engine     │
-                   │  Tier-2 Human Escalation Pipeline      │
-                   └──────────────────┬─────────────────────┘
-                                      │ SQLAlchemy ORM
-                                      ▼
-                             DATA PERSISTENCE LAYER
-                   ┌────────────────────────────────────────┐
-                   │  SQLite (Local) / PostgreSQL (Prod)    │
-                   │  Products, Orders, Customers, Returns, │
-                   │  Refunds, Support Tickets, Audit Logs  │
-                   └────────────────────────────────────────┘
+    subgraph Application ["Backend Tier (Python FastAPI — 16 Modular Routers)"]
+        MW["CORS + Security Headers + X-Process-Time Header + Global Exception Handler"]
+        Auth["Security & RBAC (bcrypt, HS256 JWT, revoked_tokens, 15-Role/31-Perm RBAC, Rate Limit)"]
+        Services["Core Services (Order, COD/Demo Payment, Analytics, HRMS, ERP, AI Insights)"]
+        Gemini["gemini_service.py (Single GEMINI_API_KEY -> gemini-3.5-flash-lite + Fallback)"]
+        Kipps["kipps_service.py (Disabled / Mocked Adapter Foundation)"]
+    end
+
+    subgraph Persistence ["Data Tier (SQLite Local WAL / Neon PostgreSQL SSL — 34 Tables)"]
+        DB[("SQLAlchemy 2.0 ORM\nSQLite (shopsathi.db) | Neon PostgreSQL (psycopg)")]
+        SVG["Static Assets (100 Product SVGs + 6 Category SVGs)"]
+    end
+
+    UI --> Store --> MW
+    AIUI --> MW
+    MW --> Auth --> Services
+    Services --> Gemini
+    Services --> Kipps
+    Services --> DB
+    UI --> SVG
 ```
 
 ---
 
-## 🧩 Architectural Layers & Responsibilities
+## End-to-End Request Flow
 
-### 1. Presentation Layer (Frontend SPA)
-* **Framework**: Vite + Vanilla JavaScript ES6
-* **Responsibilities**: Client-side routing, responsive UI components, live cart store in `localStorage`, floating dual AI launcher, interactive dark admin dashboard.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Shopper
+    participant SPA as Frontend SPA (api.js)
+    participant API as FastAPI Backend
+    participant AI as Gemini / Fallback Engine
+    participant DB as SQLite (shopsathi.db)
 
-### 2. Orchestration Layer (KIPPS.AI & Gemini)
-* **Models**: Gemini 3.1 Flash Lite (Chat) and Gemini 2.5 Flash Native Audio Preview (Voice).
-* **Responsibilities**: Natural language processing, language translation (English, Hindi, Hinglish), intent classification, parameter extraction, and autonomous tool invocation.
+    Shopper->>SPA: Interacts with Catalog / Checkout / AI Drawer
+    SPA->>API: HTTP Request (+ Bearer JWT)
+    API->>DB: Verify JWT / Ownership & Rate Limit
+    opt AI Chat Request
+        API->>AI: Extract intent/budget JSON (gemini-3.5-flash-lite)
+        AI-->>API: Structured intent (or deterministic fallback)
+        API->>DB: Query real active Products / Customer Orders
+    end
+    DB-->>API: Grounded SQLite Records
+    API-->>SPA: Validated Pydantic JSON (+ X-Process-Time header)
+    SPA-->>Shopper: Updated DOM + Sanitized Product Cards / Order View
+```
 
-### 3. Application Layer (FastAPI Backend)
-* **Framework**: Python 3.12 + FastAPI + Uvicorn
-* **Responsibilities**: Business validation rules (e.g. delivered orders cannot be cancelled), 7-day policy calculation, ticket creation & human routing, structured audit logging, and observability metrics.
-
-### 4. Persistence Layer (Database)
-* **ORM**: SQLAlchemy ORM with Pydantic v2 schemas
-* **Database**: SQLite for development/testing, PostgreSQL compatible for production deployment.
+Next: Explore [Frontend Architecture](Frontend) and [Backend Architecture & API](Backend-API).

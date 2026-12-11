@@ -1,39 +1,22 @@
-# Testing & Verification
+# Testing & Verification Strategy
 
-## 🧪 Automated Backend Test Suite
-
-ShopSathi maintains a 100% pass rate across **63 automated Pytest test suites**:
-
-```bash
-.\venv\Scripts\python -m pytest -v
-```
-
-### Test Coverage Breakdown
-* `tests/test_analytics.py`: Metrics and observability summary
-* `tests/test_customers.py`: Customer profiles and order history retrieval
-* `tests/test_health.py`: Service uptime health verification
-* `tests/test_orders.py`: Lookups, cancellation state guards, 52-order count, unique IDs
-* `tests/test_products.py`: Keyword search, max price constraints, category filtering
-* `tests/test_refunds.py`: Payout lookup and amount validation
-* `tests/test_returns.py`: 7-day policy engine and return request creation
-* `tests/test_security.py`: API key authentication and header validation
-* `tests/test_support.py`: Ticket creation, lookup, and Tier 2 human escalation
+ShopSathi AI verifies correctness across **`247 / 247` automated checks** with zero skipped or weakened assertions.
 
 ---
 
-## 🖥️ Frontend Production Build
+## Verified Suite Results
 
-```bash
-cd frontend && npm run build
-```
-* **Status**: `✓ built in ~500ms`
-* **Artifacts**: Minified bundle in `frontend/dist/` with hashed CSS and JS assets.
+| Test Suite | Command | Passed | Scope |
+|---|---|---:|---|
+| **Backend Pytest Suite** | `python -m pytest tests/ -v` | **138 / 138** | Catalog (`100` SKUs), Auth/JWT, 15 Employee Identities & RBAC, Cart, Checkout, COD/Demo Payments, Enterprise Admin, PostgreSQL & Production Storage, Security Hardening, AI & WhatsApp |
+| **Frontend AI & Voice QA** | `cd frontend && npm test` | **55 / 55** | English/Hindi/Hinglish intents, guest/403 security blocks, W3C TTS formatting & latency checks |
+| **API Smoke Tests** | `python scripts/smoke_test.py` | **10 / 10** | Health, `100` products/`52` orders integrity, search, `401`/`403` isolation, returns/refunds & RBAC-protected `/analytics/summary` |
+| **Playwright Employee & RBAC E2E** | `node frontend/tests/e2e_employee_rbac.mjs` | **4 / 4** | Auditor restriction, Super Admin search/`DEMO EMPLOYEE ACCOUNTS`, stale identity sync, server-revoked logout & switch `SA101 -> ADM102`, storefront shopping |
+| **Playwright Enterprise Admin E2E** | `node frontend/tests/e2e_enterprise_admin.mjs` | **6 / 6** | 17 sidebar sections, 16 SVG charts, Dark/Light theme, custom date filters & `375px`/`768px`/`1280px` mobile drawer check |
+| **Playwright Storefront E2E** | `node frontend/tests/e2e_storefront.mjs` | **8 / 8** | Homepage, categories (`18` Electronics), filters, search, `PRD101` detail, cart & `1280px`–`320px` responsive check |
+| **Playwright Phase 2 E2E** | `node frontend/tests/e2e_phase2.mjs` | **10 / 10** | UI register/JWT, cart sync, checkout, confirmation, `403` admin guard, Admin CRUD & status update |
+| **Playwright Phase 3 AI E2E** | `node frontend/tests/e2e_phase3.mjs` | **10 / 10** | AI drawer, Hinglish query, DB recommendation cards, compare, order ownership (`403`), session clear & mobile view |
+| **Playwright Phase 4 COD/Demo E2E** | `node frontend/tests/e2e_phase4_payments.mjs` | **6 / 6** | COD checkout + isolated `DEMO MODE` telemetry without credential inputs, Admin COD collection & customer `Paid` badge |
+| **Vite Production Build** | `cd frontend && npm run build` | **0 errors** | Clean production asset bundle (`36` modules) |
 
----
-
-## 📱 Cross-Device Responsiveness
-All 11 application views verified across:
-* Desktop (`1920×1080`)
-* Laptop (`1366×768`)
-* Tablet (`768×1024`)
-* Mobile (`390×844`)
+> Unit tests for Gemini (`tests/test_phase3_ai.py`) and WhatsApp (`tests/test_phase4b_whatsapp.py`) mock external API calls so suites execute offline deterministically without API spend. See detailed breakdown in [`07_TESTING_AND_RESULTS.md`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/docs/academic-submission/07_TESTING_AND_RESULTS.md).

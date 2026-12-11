@@ -1,32 +1,26 @@
-# Production Deployment
+# Free Cloud Deployment Guide (Render Free + Neon PostgreSQL)
 
-## 🌐 Live Services
-
-* **Application Base**: [https://shopsathi-ai.onrender.com](https://shopsathi-ai.onrender.com)
-* **Frontend SPA**: [https://shopsathi-ai.onrender.com/app/](https://shopsathi-ai.onrender.com/app/)
-* **Admin Monitoring Dashboard**: [https://shopsathi-ai.onrender.com/static/index.html](https://shopsathi-ai.onrender.com/static/index.html)
-* **API Documentation**: [https://shopsathi-ai.onrender.com/docs](https://shopsathi-ai.onrender.com/docs)
-* **Uptime Health**: [https://shopsathi-ai.onrender.com/health](https://shopsathi-ai.onrender.com/health)
+ShopSathi AI runs locally on **SQLite** by default and deploys cleanly at **zero cost** on **Render Free Web Service** + **Neon Free Managed PostgreSQL**.
 
 ---
 
-## ☁️ Render Deployment Architecture
+## 1. Static Frontend + FastAPI Single-Service Hosting
+Building the frontend (`cd frontend && npm install && npm run build`) outputs optimized static files into `frontend/dist/`. FastAPI mounts `/assets/` and `/app/` automatically so Uvicorn serves both REST APIs and the SPA from a single web service.
 
-ShopSathi is deployed using **Render Web Services**:
+---
 
-```yaml
-services:
-  - type: web
-    name: shopsathi-ai-backend
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    envVars:
-      - key: DATABASE_URL
-        value: sqlite:///./shopsathi.db
-      - key: ALLOWED_ORIGINS
-        value: "*"
-```
+## 2. Render Free & Neon PostgreSQL Architecture ([`render.yaml`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/render.yaml) & [`Dockerfile`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/Dockerfile))
 
-### Static Asset Mounting
-The production Vite frontend SPA is pre-built in `frontend/dist/` and automatically mounted at `/app/` by FastAPI, while `/static/` serves the interactive dark admin monitoring dashboard.
+Because Render Free Tier containers have an ephemeral local filesystem, **production persistence uses Neon Free PostgreSQL**:
+- [`app/core/database.py`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/app/core/database.py) reads `DATABASE_URL` from environment variables (defaulting to local `sqlite:///./shopsathi.db` when unset), normalizes `postgres://` / `postgresql://` to `postgresql+psycopg://`, enforces `sslmode=require`, and configures `pool_pre_ping=True` + `pool_size=5` + `pool_recycle=300` for serverless wake-up resilience.
+- [`app/services/seed_data.py`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/app/services/seed_data.py) uses dialect-agnostic `sqlalchemy.inspect()` migrations and preserves existing populated databases cleanly across restarts (`DISABLE_AUTO_SEED` supported).
+
+### Required Production Environment Variables
+- `DATABASE_URL` = Private Neon Free PostgreSQL pooled URI (`?sslmode=require`)
+- `ENVIRONMENT` = `production` *(enforces `>= 32`-char `JWT_SECRET_KEY` at startup)*
+- `JWT_SECRET_KEY` = Strong random secret generated locally (`python -c "import secrets; print(secrets.token_urlsafe(48))"`)
+- `ALLOWED_ORIGINS` = `https://shopsathi-ai.onrender.com`
+- `GEMINI_MODEL` = `gemini-3.5-flash-lite` (add your existing `GEMINI_API_KEY` in Render Dashboard Environment to enable live cloud Gemini calls; currently Render reports `gemini_configured=false` and operates safely via deterministic DB-grounded fallback)
+- `KIPPS_WHATSAPP_ENABLED` = `false`
+
+See complete step-by-step instructions (Neon project setup, region, pooling, free-tier cold starts, and `pg_dump` backups) in [`docs/NEON_POSTGRES_SETUP.md`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/docs/NEON_POSTGRES_SETUP.md) and [`docs/DEPLOYMENT.md`](https://github.com/Mahendra7073/shopsathi-ai/blob/main/docs/DEPLOYMENT.md).
